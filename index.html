@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Live Script Transformer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #1e1e1e;
+            color: #d4d4d4;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .header {
+            background: #2d2d30;
+            padding: 15px 20px;
+            border-bottom: 1px solid #3e3e42;
+        }
+
+        .header h1 {
+            color: #ffffff;
+            font-size: 24px;
+            font-weight: 300;
+        }
+
+        .header p {
+            color: #cccccc;
+            font-size: 14px;
+            margin-top: 5px;
+        }
+
+        .container {
+            display: flex;
+            flex: 1;
+            min-height: 0;
+        }
+
+        .panel {
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid #3e3e42;
+        }
+
+        .panel:last-child {
+            border-right: none;
+        }
+
+        .panel-header {
+            background: #2d2d30;
+            padding: 10px 15px;
+            border-bottom: 1px solid #3e3e42;
+            font-weight: 600;
+            font-size: 14px;
+            color: #ffffff;
+        }
+
+        .input-panel {
+            flex: 1;
+            min-width: 300px;
+        }
+
+        .script-panel {
+            flex: 2;
+            min-width: 400px;
+        }
+
+        .output-panel {
+            flex: 1;
+            min-width: 300px;
+        }
+
+        .input-area, .output-area {
+            flex: 1;
+            padding: 15px;
+            background: #1e1e1e;
+        }
+
+        .input-textarea, .output-textarea {
+            width: 100%;
+            height: 100%;
+            background: #2d2d30;
+            border: 1px solid #3e3e42;
+            border-radius: 4px;
+            padding: 12px;
+            color: #d4d4d4;
+            font-family: 'Consolas', 'Courier New', monospace;
+            font-size: 14px;
+            resize: none;
+            outline: none;
+        }
+
+        .input-textarea:focus, .output-textarea:focus {
+            border-color: #007acc;
+        }
+
+        .output-textarea {
+            background: #0f1419;
+        }
+
+        .script-area {
+            flex: 1;
+            background: #1e1e1e;
+        }
+
+        #editor {
+            height: 100%;
+            width: 100%;
+        }
+
+        .error-display {
+            background: #722f37;
+            border: 1px solid #f85149;
+            border-radius: 4px;
+            padding: 8px 12px;
+            margin: 0 15px 15px 15px;
+            font-family: 'Consolas', 'Courier New', monospace;
+            font-size: 12px;
+            color: #ffd6d6;
+            display: none;
+        }
+
+        .copy-button {
+            position: absolute;
+            top: 10px;
+            right: 15px;
+            background: #0e639c;
+            border: none;
+            border-radius: 4px;
+            color: white;
+            padding: 6px 12px;
+            font-size: 12px;
+            cursor: pointer;
+            opacity: 0.8;
+            transition: opacity 0.2s;
+        }
+
+        .copy-button:hover {
+            opacity: 1;
+            background: #1177bb;
+        }
+
+        .output-container {
+            position: relative;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .status-bar {
+            background: #007acc;
+            color: white;
+            padding: 4px 15px;
+            font-size: 11px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🚀 Live Script Transformer</h1>
+        <p>Transform text in real-time using JavaScript. Write your input, script, and see the output instantly.</p>
+    </div>
+
+    <div class="container">
+        <!-- Input Panel -->
+        <div class="panel input-panel">
+            <div class="panel-header">📝 Input</div>
+            <div class="input-area">
+                <textarea 
+                    id="inputText" 
+                    class="input-textarea" 
+                    placeholder="Enter your input text here...
+                    
+Example:
+John,Doe,30
+Jane,Smith,25
+Bob,Johnson,35"></textarea>
+            </div>
+        </div>
+
+        <!-- Script Panel -->
+        <div class="panel script-panel">
+            <div class="panel-header">⚡ JavaScript Transform Script</div>
+            <div class="error-display" id="errorDisplay"></div>
+            <div class="script-area">
+                <div id="editor"></div>
+            </div>
+        </div>
+
+        <!-- Output Panel -->
+        <div class="panel output-panel">
+            <div class="panel-header">📋 Output</div>
+            <div class="output-container">
+                <div class="output-area">
+                    <textarea 
+                        id="outputText" 
+                        class="output-textarea" 
+                        readonly 
+                        placeholder="Transformed output will appear here..."></textarea>
+                    <button class="copy-button" onclick="copyOutput()">📋 Copy</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="status-bar" id="statusBar">
+        Ready to transform! Write your script and input to see live results.
+    </div>
+
+    <!-- Monaco Editor -->
+    <script src="https://unpkg.com/monaco-editor@latest/min/vs/loader.js"></script>
+    <script>
+        let editor;
+        let debounceTimer;
+
+        // Initialize Monaco Editor
+        require.config({ paths: { vs: 'https://unpkg.com/monaco-editor@latest/min/vs' } });
+        require(['vs/editor/editor.main'], function () {
+            editor = monaco.editor.create(document.getElementById('editor'), {
+                value: `// Transform function - receives 'input' string, returns transformed string
+// Available variables: input (string)
+// Return the transformed result
+
+// Example 1: Convert CSV to formatted table
+const lines = input.trim().split('\\n');
+const result = lines.map(line => {
+    const [first, last, age] = line.split(',');
+    return \`| \${first?.trim() || 'N/A'} | \${last?.trim() || 'N/A'} | \${age?.trim() || 'N/A'} |\`;
+}).join('\\n');
+
+return \`| First | Last | Age |
+|-------|------|-----|
+\${result}\`;
+
+// Example 2: Simple text transformation
+// return input.toUpperCase().replace(/\\s+/g, '_');
+
+// Example 3: JSON formatting
+// try {
+//   const data = JSON.parse(input);
+//   return JSON.stringify(data, null, 2);
+// } catch (e) {
+//   return 'Invalid JSON: ' + e.message;
+// }`,
+                language: 'javascript',
+                theme: 'vs-dark',
+                fontSize: 14,
+                minimap: { enabled: false },
+                scrollBeyondLastLine: false,
+                wordWrap: 'on',
+                automaticLayout: true,
+                suggestOnTriggerCharacters: true,
+                quickSuggestions: true,
+                folding: true,
+                lineNumbers: 'on',
+                glyphMargin: false,
+                renderWhitespace: 'selection'
+            });
+
+            // Listen for changes in editor
+            editor.onDidChangeModelContent(() => {
+                debouncedTransform();
+            });
+
+            // Initial transform
+            setTimeout(transform, 100);
+        });
+
+        // Debounced transform function
+        function debouncedTransform() {
+            clearTimeout(debounceTimer);
+            debounceTimer = setTimeout(transform, 300);
+        }
+
+        // Transform function
+        function transform() {
+            const inputText = document.getElementById('inputText').value;
+            const outputElement = document.getElementById('outputText');
+            const errorElement = document.getElementById('errorDisplay');
+            const statusBar = document.getElementById('statusBar');
+
+            if (!editor) return;
+
+            const scriptCode = editor.getValue();
+
+            try {
+                // Hide error display
+                errorElement.style.display = 'none';
+
+                // Create a safe execution context
+                const transformFunction = new Function('input', scriptCode);
+                const result = transformFunction(inputText);
+                
+                // Handle different result types
+                let output;
+                if (typeof result === 'string') {
+                    output = result;
+                } else if (result === null || result === undefined) {
+                    output = '';
+                } else {
+                    output = String(result);
+                }
+
+                outputElement.value = output;
+                statusBar.textContent = `✅ Transformed successfully! Output: ${output.length} characters`;
+                statusBar.style.background = '#28a745';
+
+            } catch (error) {
+                // Show error
+                errorElement.textContent = `Error: ${error.message}`;
+                errorElement.style.display = 'block';
+                outputElement.value = '';
+                statusBar.textContent = `❌ Script error: ${error.message}`;
+                statusBar.style.background = '#dc3545';
+            }
+        }
+
+        // Copy output function
+        function copyOutput() {
+            const outputText = document.getElementById('outputText');
+            outputText.select();
+            outputText.setSelectionRange(0, 99999); // For mobile devices
+            
+            try {
+                document.execCommand('copy');
+                const button = document.querySelector('.copy-button');
+                const originalText = button.textContent;
+                button.textContent = '✅ Copied!';
+                setTimeout(() => {
+                    button.textContent = originalText;
+                }, 2000);
+            } catch (err) {
+                console.error('Failed to copy:', err);
+            }
+        }
+
+        // Listen for input changes
+        document.getElementById('inputText').addEventListener('input', debouncedTransform);
+
+        // Initial example data
+        document.getElementById('inputText').value = `John,Doe,30
+Jane,Smith,25
+Bob,Johnson,35
+Alice,Wilson,28
+Charlie,Brown,42`;
+    </script>
+</body>
+</html>
