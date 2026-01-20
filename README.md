@@ -6,6 +6,8 @@ A powerful web-based tool for transforming text in real-time using JavaScript. W
 
 ![Live Script Transform Demo](https://img.shields.io/badge/Status-Live-green) ![License](https://img.shields.io/badge/License-MIT-blue) ![AI Generated](https://img.shields.io/badge/AI-Generated-purple)
 
+![alt text](demo.png)
+
 ## 🌟 Features
 
 - **Real-time Processing**: Transform text instantly as you type
